@@ -507,6 +507,7 @@ async fn set_modern_menu(enable: bool) -> Result<bool, ArcError> {
 /// Remove leftovers from earlier runs (older than a day, so a second
 /// running instance's work folders are left alone).
 fn cleanup_temp() {
+    updater::cleanup_portable_update();
     // A menu DLL that was in use during an update was renamed by the installer.
     if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) {
         let _ = std::fs::remove_file(dir.join("rar_light_shell.dll.old"));

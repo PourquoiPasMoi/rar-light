@@ -22,3 +22,11 @@
   Delete /REBOOTOK "$INSTDIR\rar_light_shell.dll"
   Delete /REBOOTOK "$INSTDIR\rar_light_shell.dll.old"
 !macroend
+
+; Updates run the installer with /UPDATE, which skips the Start menu entry.
+; A first install that came from the portable exe's updater would then have
+; no way to be started, so make sure the entry is there.
+!macro NSIS_HOOK_POSTINSTALL
+  IfFileExists "$SMPROGRAMS\RAR Light.lnk" +2 0
+    CreateShortCut "$SMPROGRAMS\RAR Light.lnk" "$INSTDIR\rar-light.exe"
+!macroend

@@ -82,6 +82,21 @@ fs.mkdirSync(out, { recursive: true });
 fs.copyFileSync(setup, path.join(out, setupName));
 fs.copyFileSync(exe, path.join(out, exeName));
 
+// The portable exe updates itself (it replaces its own file), so it gets its
+// own signed entry in latest.json.
+const portable = path.join(out, exeName);
+const signPortable = spawnSync("npx", ["tauri", "signer", "sign", `"${portable}"`], {
+  cwd: root,
+  stdio: "inherit",
+  shell: true,
+  env: {
+    ...process.env,
+    TAURI_SIGNING_PRIVATE_KEY: fs.readFileSync(keyPath, "utf8"),
+    TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.UPDATER_KEY_PASSWORD ?? "",
+  },
+});
+if (signPortable.status !== 0 || !fs.existsSync(`${portable}.sig`)) fail("signing the portable exe failed");
+
 const notes = fs.readFileSync(notesFile, "utf8").replace(/^﻿/, "");
 const latest = {
   version,
@@ -91,6 +106,10 @@ const latest = {
     "windows-x86_64": {
       signature: fs.readFileSync(sig, "utf8").trim(),
       url: `https://github.com/${REPO}/releases/download/${tag}/${setupName}`,
+    },
+    "windows-x86_64-portable": {
+      signature: fs.readFileSync(`${portable}.sig`, "utf8").trim(),
+      url: `https://github.com/${REPO}/releases/download/${tag}/${exeName}`,
     },
   },
 };

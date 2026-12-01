@@ -68,6 +68,48 @@ async fn endpoints() -> Vec<Url> {
     list
 }
 
+/// The portable exe (RARLight.exe from the releases page) runs from wherever
+/// it was saved, without an uninstaller next to it. It updates by replacing
+/// itself with the new portable exe instead of running the installer, which
+/// would install a second copy and leave this one old.
+fn portable() -> bool {
+    cfg!(windows)
+        && std::env::current_exe()
+            .ok()
+            .and_then(|e| e.parent().map(|d| !d.join("uninstall.exe").exists()))
+            .unwrap_or(false)
+}
+
+/// latest.json entry for the portable exe.
+const PORTABLE_TARGET: &str = "windows-x86_64-portable";
+
+/// Swap the running exe for `bytes` (already signature-checked) and start
+/// the new one. A running exe can be renamed, just not overwritten.
+fn replace_self(bytes: &[u8]) -> Result<std::path::PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let new = exe.with_extension("exe.new");
+    let old = exe.with_extension("exe.old");
+    let cant = |e: std::io::Error| format!("Could not replace {}: {e}. Download the new version from the releases page instead.", exe.display());
+    std::fs::write(&new, bytes).map_err(cant)?;
+    let _ = std::fs::remove_file(&old);
+    if let Err(e) = std::fs::rename(&exe, &old) {
+        let _ = std::fs::remove_file(&new);
+        return Err(cant(e));
+    }
+    if let Err(e) = std::fs::rename(&new, &exe) {
+        let _ = std::fs::rename(&old, &exe);
+        return Err(cant(e));
+    }
+    Ok(exe)
+}
+
+/// Delete the copy left behind by the last portable update.
+pub fn cleanup_portable_update() {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::fs::remove_file(exe.with_extension("exe.old"));
+    }
+}
+
 /// Check every source and keep the newest update any of them offers.
 async fn find_update(app: &AppHandle) -> Result<(Option<Update>, Option<String>), String> {
     let mut best: Option<Update> = None;
@@ -79,6 +121,7 @@ async fn find_update(app: &AppHandle) -> Result<(Option<Update>, Option<String>)
             .endpoints(vec![url])
             .and_then(|b| b.header("Cache-Control", "no-cache"))
             .map(|b| b.timeout(Duration::from_secs(20)))
+            .map(|b| if portable() { b.target(PORTABLE_TARGET) } else { b })
             .and_then(|b| b.build());
         let updater = match updater {
             Ok(u) => u,
@@ -193,6 +236,12 @@ pub async fn update_install(
         .await
         .map_err(friendly)?;
     let _ = on_progress.send(serde_json::json!({ "stage": "installing" }));
+    if portable() {
+        let exe = replace_self(&bytes)?;
+        std::process::Command::new(&exe).spawn().map_err(|e| format!("Updated, but could not restart: {e}"))?;
+        app.exit(0);
+        return Ok(());
+    }
     update.install(bytes).map_err(friendly)?;
     app.restart();
 }
