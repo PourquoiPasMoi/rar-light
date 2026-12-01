@@ -1276,6 +1276,7 @@ function closeArchive() {
   state.sel.clear();
   clearPreviewMedia();
   render();
+  renderHome();
 }
 
 // ---------- settings ----------
@@ -1379,12 +1380,14 @@ $("upd-install").onclick = () => installUpdate();
 async function openSettings() {
   $("set-overwrite").value = prefs.get("overwrite", "replace");
   checkForUpdates();
+  $("set-autoscan").checked = prefs.get("autoScan", true);
   $("set-shell").checked = await invoke("shell_integration_status").catch(() => false);
   await loadSavedPasswords();
   renderPwList();
   $("dlg-settings").showModal();
 }
 $("set-overwrite").onchange = () => prefs.set("overwrite", $("set-overwrite").value);
+$("set-autoscan").onchange = () => prefs.set("autoScan", $("set-autoscan").checked);
 $("set-shell").onchange = async () => {
   try {
     await invoke("set_shell_integration", { enable: $("set-shell").checked });
@@ -1689,6 +1692,341 @@ function setZipper(open) {
   pouch.querySelectorAll(".tooth").forEach((t) => t.classList.toggle("open", +t.style.getPropertyValue("--row") < open));
 }
 
+// ---------- start screen: archives on this PC ----------
+
+const ROW_H = 48;
+const HEAD_H = 36;
+const lib = {
+  items: [],          // { path, size, modified, name, dir, ext, kind, root, fresh }
+  view: [],           // filtered + sorted
+  drives: [],
+  drive: null,        // selected drive root, null = all
+  type: "all",
+  sort: "size",
+  query: "",
+  sel: null,          // selected path
+  scanning: false,
+  scannedAt: 0,
+  seconds: 0,
+  fast: false,
+  files: 0,
+  shown: { files: 0, found: 0 },
+};
+
+function libKind(name) {
+  const n = name.toLowerCase();
+  if (/\.(rar|cbr)$/.test(n)) return "rar";
+  if (/\.(zip|cbz)$/.test(n)) return "zip";
+  if (/\.7z(\.001)?$/.test(n)) return "7z";
+  return "other";
+}
+
+function libItem(f) {
+  const name = baseName(f.path);
+  const root = /^[A-Za-z]:\\/.test(f.path) ? f.path.slice(0, 3).toUpperCase() : "/";
+  const ext = (/\.((tar\.)?[a-z0-9]{1,4})$/i.exec(name)?.[1] || "").toUpperCase();
+  const dir = dirName(f.path);
+  return { ...f, name, dir: /^[A-Za-z]:$/.test(dir) ? `${dir}\\` : dir, ext, kind: libKind(name), root };
+}
+
+function timeAgo(t) {
+  if (!t) return "never";
+  const s = Math.max(0, Date.now() / 1000 - t);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} days ago`;
+}
+
+const numFmt = new Intl.NumberFormat();
+
+function libSummary() {
+  const total = lib.items.reduce((a, f) => a + f.size, 0);
+  if (lib.scanning) return `${numFmt.format(lib.items.length)} archives found so far`;
+  if (!lib.scannedAt) return "Not scanned yet";
+  const how = lib.seconds ? ` in ${lib.seconds < 10 ? lib.seconds.toFixed(1) : Math.round(lib.seconds)} s${lib.fast ? " (fast scan)" : ""}` : "";
+  return `${numFmt.format(lib.items.length)} archives, ${fmtSize(total)} · scanned ${timeAgo(lib.scannedAt)}${how}`;
+}
+
+function libFilter() {
+  const q = lib.query.toLowerCase();
+  let v = lib.items.filter((f) =>
+    (!lib.drive || f.root === lib.drive) &&
+    (lib.type === "all" || f.kind === lib.type) &&
+    (!q || f.path.toLowerCase().includes(q)));
+  const cmp = {
+    size: (a, b) => b.size - a.size,
+    modified: (a, b) => b.modified - a.modified,
+    name: (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
+  }[lib.sort];
+  lib.view = v.sort(cmp);
+}
+
+function renderHome() {
+  const home = $("home");
+  home.classList.toggle("has-items", lib.items.length > 0);
+  home.classList.toggle("has-drives", lib.drives.length > 0);
+  home.classList.toggle("scanning", lib.scanning);
+  $("lib-summary").textContent = libSummary();
+  $("lib-scan").hidden = !lib.scanning;
+  $("lib-rescan").disabled = lib.scanning;
+  if (!lib.items.length) {
+    $("lib-empty-title").textContent = lib.scanning ? "Looking for archives…" : lib.scannedAt ? "No archives found on your drives" : "Open an archive or pack files";
+    $("lib-empty-text").textContent = lib.scanning
+      ? "Every drive is being searched for RAR, ZIP, 7Z and TAR files. They appear here as they are found."
+      : "Drop a RAR, ZIP or 7Z here to look inside it. Drop files or folders to compress them.";
+  }
+  renderDrives();
+  libFilter();
+  renderLibList(true);
+}
+
+function renderDrives() {
+  const row = $("drive-row");
+  const counts = {};
+  for (const f of lib.items) {
+    const c = (counts[f.root] ||= { n: 0, size: 0 });
+    c.n++;
+    c.size += f.size;
+  }
+  const chips = [];
+  lib.drives.forEach((d, i) => {
+    const c = counts[d.root] || { n: 0, size: 0 };
+    const b = document.createElement("button");
+    b.className = `drive${lib.drive === d.root ? " on" : ""}${lib.scanning ? " busy" : ""}`;
+    b.style.setProperty("--i", i);
+    b.title = lib.drive === d.root ? "Show all drives" : `Show only ${d.root}`;
+    b.append(svg(d.kind === "removable" ? "i-usb" : "i-drive"));
+    b.append(Object.assign(document.createElement("span"), { className: "d-name", textContent: `${d.label || (d.kind === "removable" ? "USB drive" : "Local disk")} (${d.root.slice(0, 2)})` }));
+    b.append(Object.assign(document.createElement("span"), { className: "d-meta", textContent: `${numFmt.format(c.n)} archives · ${fmtSize(c.size)}` }));
+    const use = document.createElement("span");
+    use.className = "d-use";
+    const fill = document.createElement("i");
+    fill.style.setProperty("--u", d.total ? ((d.total - d.free) / d.total).toFixed(3) : 0);
+    use.append(fill);
+    b.append(use);
+    b.onclick = () => {
+      lib.drive = lib.drive === d.root ? null : d.root;
+      renderDrives();
+      libFilter();
+      renderLibList(true);
+    };
+    chips.push(b);
+  });
+  // Update in place when the set of drives is unchanged, so chips don't re-animate.
+  if (row.children.length === chips.length) {
+    chips.forEach((c, i) => {
+      const old = row.children[i];
+      old.className = c.className;
+      old.title = c.title;
+      old.querySelector(".d-meta").textContent = c.querySelector(".d-meta").textContent;
+      old.onclick = c.onclick;
+    });
+  } else {
+    row.replaceChildren(...chips);
+  }
+}
+
+const KIND_ICON = { rar: "i-archive", zip: "i-archive", "7z": "i-archive", other: "i-archive" };
+
+function renderLibList(reset = false) {
+  const list = $("lib-list");
+  if (!list.querySelector(".lib-head")) {
+    const head = document.createElement("div");
+    head.className = "lib-head";
+    for (const t of ["", "Name", "Type", "Size", "Modified"]) head.append(Object.assign(document.createElement("span"), { textContent: t }));
+    list.prepend(head);
+  }
+  $("lib-spacer").style.height = `${lib.view.length * ROW_H}px`;
+  if (reset) list.querySelectorAll(".lib-row").forEach((r) => r.remove());
+  const top = Math.max(0, list.scrollTop - HEAD_H);
+  const first = Math.max(0, Math.floor(top / ROW_H) - 6);
+  const last = Math.min(lib.view.length, Math.ceil((top + list.clientHeight) / ROW_H) + 6);
+  const keep = new Map();
+  list.querySelectorAll(".lib-row").forEach((r) => {
+    const i = +r.dataset.i;
+    if (i < first || i >= last || lib.view[i]?.path !== r.dataset.path) r.remove();
+    else keep.set(i, r);
+  });
+  const frag = document.createDocumentFragment();
+  for (let i = first; i < last; i++) {
+    const f = lib.view[i];
+    let r = keep.get(i);
+    if (!r) {
+      r = document.createElement("div");
+      r.className = "lib-row";
+      r.dataset.i = i;
+      r.dataset.path = f.path;
+      r.style.top = `${HEAD_H + i * ROW_H}px`;
+      const ic = document.createElement("span");
+      ic.className = "r-icon";
+      ic.append(svg(KIND_ICON[f.kind]));
+      const main = document.createElement("span");
+      main.className = "r-main";
+      main.append(
+        Object.assign(document.createElement("div"), { className: "r-name", textContent: f.name }),
+        Object.assign(document.createElement("div"), { className: "r-dir", textContent: `‎${f.dir}‎`, title: f.dir }),
+      );
+      r.append(
+        ic, main,
+        Object.assign(document.createElement("span"), { className: "r-type", textContent: f.ext }),
+        Object.assign(document.createElement("span"), { className: "r-size", textContent: fmtSize(f.size) }),
+        Object.assign(document.createElement("span"), { className: "r-date", textContent: fmtDate(f.modified) }),
+      );
+      if (f.fresh) {
+        r.classList.add("fresh");
+        r.style.animationDelay = `${Math.min(8, i - first) * 30}ms`;
+      }
+      frag.append(r);
+    }
+    r.classList.toggle("sel", f.path === lib.sel);
+  }
+  list.append(frag);
+  for (const f of lib.view) f.fresh = false;
+}
+
+$("lib-list").addEventListener("scroll", () => requestAnimationFrame(() => renderLibList()));
+window.addEventListener("resize", () => { if (!state.listing) renderLibList(); });
+
+function libRowAt(e) {
+  const r = e.target.closest(".lib-row");
+  return r ? lib.view[+r.dataset.i] : null;
+}
+$("lib-list").addEventListener("mousedown", (e) => {
+  const f = libRowAt(e);
+  if (!f) return;
+  lib.sel = f.path;
+  $("lib-list").querySelectorAll(".lib-row").forEach((r) => r.classList.toggle("sel", r.dataset.path === lib.sel));
+});
+$("lib-list").addEventListener("dblclick", (e) => {
+  const f = libRowAt(e);
+  if (f) openArchive(f.path);
+});
+$("lib-list").addEventListener("keydown", (e) => {
+  const i = lib.view.findIndex((f) => f.path === lib.sel);
+  if (e.key === "Enter" && i >= 0) return openArchive(lib.view[i].path);
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  e.preventDefault();
+  const n = Math.max(0, Math.min(lib.view.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+  lib.sel = lib.view[n]?.path ?? null;
+  const list = $("lib-list");
+  const y = HEAD_H + n * ROW_H;
+  if (y < list.scrollTop + HEAD_H) list.scrollTop = y - HEAD_H;
+  else if (y + ROW_H > list.scrollTop + list.clientHeight) list.scrollTop = y + ROW_H - list.clientHeight;
+  renderLibList();
+});
+$("lib-list").addEventListener("contextmenu", (e) => {
+  const f = libRowAt(e);
+  if (!f) return;
+  e.preventDefault();
+  lib.sel = f.path;
+  renderLibList();
+  showMenu([
+    { label: "Open", kbd: "Enter", run: () => openArchive(f.path) },
+    { label: "Extract here", run: () => extractMany([f.path], true) },
+    { label: "Show in folder", run: () => invoke("reveal", { path: f.path }) },
+    "-",
+    { label: "Copy path", run: () => navigator.clipboard.writeText(f.path) },
+  ], e.clientX, e.clientY);
+});
+
+let libSearchTimer = null;
+$("lib-search").addEventListener("input", () => {
+  clearTimeout(libSearchTimer);
+  libSearchTimer = setTimeout(() => { lib.query = $("lib-search").value.trim(); libFilter(); $("lib-list").scrollTop = 0; renderLibList(true); }, 100);
+});
+$("lib-type").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-type]");
+  if (!b) return;
+  lib.type = b.dataset.type;
+  $("lib-type").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  libFilter();
+  $("lib-list").scrollTop = 0;
+  renderLibList(true);
+});
+$("lib-sort").onchange = () => {
+  lib.sort = $("lib-sort").value;
+  prefs.set("libSort", lib.sort);
+  libFilter();
+  renderLibList(true);
+};
+
+/** Count up smoothly instead of jumping. */
+function tweenScanText() {
+  if (!lib.scanning) return;
+  const s = lib.shown;
+  s.files += Math.ceil((lib.files - s.files) / 6);
+  s.found += Math.ceil((lib.items.length - s.found) / 6);
+  $("lib-scan-text").textContent = `${numFmt.format(s.files)} files checked · ${numFmt.format(s.found)} archives found`;
+  requestAnimationFrame(tweenScanText);
+}
+
+let libUnlisten = null;
+let libRenderTimer = null;
+
+async function startLibraryScan({ fast = false } = {}) {
+  if (lib.scanning) return;
+  lib.scanning = true;
+  lib.drives = await invoke("list_drives").catch(() => lib.drives);
+  const previous = lib.items;
+  lib.items = [];
+  lib.files = 0;
+  lib.shown = { files: 0, found: 0 };
+  renderHome();
+  tweenScanText();
+  if (!libUnlisten) {
+    libUnlisten = await T.event.listen("library-batch", ({ payload }) => {
+      if (!lib.scanning) return;
+      lib.files = payload.files;
+      if (payload.items.length) {
+        for (const f of payload.items) lib.items.push({ ...libItem(f), fresh: true });
+        // Re-sort at most every 400 ms while results pour in.
+        if (!libRenderTimer) {
+          libRenderTimer = setTimeout(() => {
+            libRenderTimer = null;
+            if (!state.listing) renderHome();
+          }, 400);
+        }
+      }
+    });
+  }
+  try {
+    const result = fast ? await invoke("library_scan_fast") : await invoke("library_scan", { roots: [] });
+    if (result) applyLibrary(result, true);
+    else lib.items = previous;
+  } catch (e) {
+    lib.items = previous;
+    if (e?.code === "CANCELLED") toast(fast ? "Fast scan cancelled. Windows needs admin rights to read the drives directly." : "Scan stopped.");
+    else if (e?.code !== "BUSY") toast(errText(e), { error: true });
+  } finally {
+    lib.scanning = false;
+    renderHome();
+  }
+}
+
+function applyLibrary(l, fresh = false) {
+  const seen = new Set(lib.items.map((f) => f.path));
+  lib.items = l.items.map((f) => ({ ...libItem(f), fresh: fresh && !seen.has(f.path) }));
+  lib.scannedAt = l.scanned_at;
+  lib.seconds = l.seconds;
+  lib.fast = !!l.fast;
+}
+
+$("lib-rescan").onclick = () => startLibraryScan();
+$("lib-fast").onclick = () => startLibraryScan({ fast: true });
+$("lib-stop").onclick = () => invoke("library_cancel");
+
+async function initLibrary() {
+  lib.sort = prefs.get("libSort", "size");
+  $("lib-sort").value = lib.sort;
+  lib.drives = await invoke("list_drives").catch(() => []);
+  const cached = await invoke("library_load").catch(() => null);
+  if (cached) applyLibrary(cached);
+  renderHome();
+  const stale = !cached || Date.now() / 1000 - cached.scanned_at > 24 * 3600;
+  if (prefs.get("autoScan", true) && stale) startLibraryScan();
+}
+
 // ---------- startup ----------
 
 (async () => {
@@ -1701,6 +2039,7 @@ function setZipper(open) {
   requestAnimationFrame(() => requestAnimationFrame(() => setZipper(ZIP_REST)));
   setTimeout(() => document.body.classList.remove("booting"), 900);
   togglePreview(prefs.get("preview", true));
+  initLibrary();
   await loadSavedPasswords();
   render();
 

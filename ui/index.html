@@ -41,6 +41,10 @@
     <symbol id="w-max" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1"/></symbol>
     <symbol id="w-restore" viewBox="0 0 12 12"><rect x="1.5" y="3.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1"/><path d="M3.5 3.5V2.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1" fill="none" stroke="currentColor" stroke-width="1"/></symbol>
     <symbol id="w-close" viewBox="0 0 12 12"><path d="m2 2 8 8M10 2l-8 8" stroke="currentColor" stroke-width="1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g class="ic"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path class="ic" d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><g class="ic"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01M10 16h.01"/></g></symbol>
+    <symbol id="i-usb" viewBox="0 0 24 24"><g class="ic"><circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><path d="M9.26 7.68 5 12l2 5"/><path d="m10 14 5 2 3.5-3.5"/><path d="m18 12 1-1 1 1-1 1Z"/></g></symbol>
     <symbol id="i-mark" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="4" fill="currentColor"/><g fill="var(--mark-ink)"><rect x="5.5" y="3" width="2.5" height="1.6" rx=".5"/><rect x="8" y="5" width="2.5" height="1.6" rx=".5"/><rect x="5.5" y="7" width="2.5" height="1.6" rx=".5"/><rect x="6.2" y="9.6" width="3.6" height="3.6" rx="1"/></g></symbol>
   </svg>
 
@@ -95,21 +99,68 @@
 
   <main id="main" class="boot-in">
     <section id="empty" class="empty">
-      <div class="hero">
-        <div class="pouch" id="pouch" aria-hidden="true">
-          <div class="tape left"></div>
-          <div class="tape right"></div>
-          <div class="teeth" id="teeth"></div>
-          <div class="slider" id="slider"><div class="pull"></div></div>
-        </div>
-        <div class="hero-copy">
-          <h1>Open an archive or pack files</h1>
-          <p>Drop a RAR, ZIP or 7Z here to look inside it. Drop files or folders to compress them.</p>
-          <div class="actions">
-            <button id="empty-open" class="btn primary"><svg><use href="#i-open"/></svg>Open archive</button>
-            <button id="empty-compress" class="btn"><svg><use href="#i-pack"/></svg>Compress files</button>
+      <div class="home" id="home">
+        <header class="home-head">
+          <div class="home-title">
+            <h1>Archives on this PC</h1>
+            <p id="lib-summary" class="lib-summary">Looking at your drives…</p>
           </div>
-          <p class="formats">Opens RAR, ZIP, 7Z, TAR, GZ, BZ2, XZ, ZST, CAB, split .001 · Creates 7Z, ZIP, RAR, TAR</p>
+          <div class="home-actions">
+            <button id="lib-rescan" class="btn" title="Scan all drives again"><svg><use href="#i-refresh"/></svg>Rescan</button>
+            <button id="lib-fast" class="btn" title="Reads each drive's file table directly, like WizTree. Windows asks for admin rights once."><svg><use href="#i-zap"/></svg>Fast scan</button>
+          </div>
+        </header>
+
+        <div id="lib-scan" class="lib-scan" hidden>
+          <div class="bar indeterminate lib-bar"><div></div></div>
+          <div class="lib-scan-meta">
+            <span id="lib-scan-text">Starting…</span>
+            <button id="lib-stop" class="btn ghost small">Stop</button>
+          </div>
+        </div>
+
+        <div id="drive-row" class="drive-row"></div>
+
+        <div class="lib-tools" id="lib-tools">
+          <label class="search lib-search">
+            <svg><use href="#i-search"/></svg>
+            <input id="lib-search" type="search" placeholder="Filter by name or folder" spellcheck="false" autocomplete="off">
+          </label>
+          <div class="seg" id="lib-type" role="tablist">
+            <button data-type="all" class="on">All</button>
+            <button data-type="rar">RAR</button>
+            <button data-type="zip">ZIP</button>
+            <button data-type="7z">7Z</button>
+            <button data-type="other">Other</button>
+          </div>
+          <select id="lib-sort" title="Sort">
+            <option value="size">Largest first</option>
+            <option value="modified">Newest first</option>
+            <option value="name">Name</option>
+          </select>
+        </div>
+
+        <div id="lib-list" class="lib-list" tabindex="0">
+          <div id="lib-spacer" class="lib-spacer"></div>
+        </div>
+
+        <div id="lib-empty" class="lib-empty">
+          <div class="hero">
+            <div class="pouch" id="pouch" aria-hidden="true">
+              <div class="tape left"></div>
+              <div class="tape right"></div>
+              <div class="teeth" id="teeth"></div>
+              <div class="slider" id="slider"><div class="pull"></div></div>
+            </div>
+            <div class="hero-copy">
+              <h2 id="lib-empty-title">Open an archive or pack files</h2>
+              <p id="lib-empty-text">Drop a RAR, ZIP or 7Z here to look inside it. Drop files or folders to compress them.</p>
+              <div class="actions">
+                <button id="empty-open" class="btn primary"><svg><use href="#i-open"/></svg>Open archive</button>
+                <button id="empty-compress" class="btn"><svg><use href="#i-pack"/></svg>Compress files</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -340,6 +391,8 @@
           <option value="rename">Keep both</option>
         </select>
       </label>
+      <h3>Start screen</h3>
+      <label class="check"><input id="set-autoscan" type="checkbox"><span>Look for archives on my drives when RAR Light starts <em>(at most once a day)</em></span></label>
       <h3>Windows</h3>
       <label class="check"><input id="set-shell" type="checkbox"><span>Add RAR Light to the Explorer right-click menu</span></label>
       <p class="sub shell-note">Adds a “RAR Light” submenu: Extract here, Extract to its own folder and Extract to… on archives; Compress…, Compress to .7z and Compress to .zip on other files and folders. Only for your Windows account, no admin rights needed. On Windows 11 it is under “Show more options” (Shift+F10).</p>

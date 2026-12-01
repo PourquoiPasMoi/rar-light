@@ -1,5 +1,6 @@
 mod archive;
 mod platform;
+mod scan;
 mod updater;
 
 use archive::create::{CreateOptions, OutFormat};
@@ -18,6 +19,8 @@ struct AppState {
     cancel: Arc<AtomicBool>,
     /// Cancels the in-flight preview when a newer one starts.
     preview_cancel: Mutex<Arc<AtomicBool>>,
+    scan_cancel: Arc<AtomicBool>,
+    scanning: Arc<AtomicBool>,
 }
 
 #[derive(Clone, Serialize)]
@@ -349,6 +352,109 @@ fn path_info(path: String) -> (bool, bool) {
     (p.exists(), p.is_dir())
 }
 
+// ---------- archives on this PC (start screen library) ----------
+
+fn library_file(app: &AppHandle) -> Result<PathBuf, ArcError> {
+    app.path()
+        .app_data_dir()
+        .map(|d| d.join("library.json"))
+        .map_err(|e| ArcError::new("IO", e.to_string()))
+}
+
+#[tauri::command]
+fn list_drives() -> Vec<scan::Drive> {
+    scan::drives()
+}
+
+/// The last scan's results (minus files deleted since), instantly.
+#[tauri::command]
+async fn library_load(app: AppHandle) -> Result<Option<scan::Library>, ArcError> {
+    let file = library_file(&app)?;
+    blocking(move || Ok(scan::load(&file))).await
+}
+
+#[derive(Clone, Serialize)]
+struct LibraryBatch {
+    items: Vec<scan::Found>,
+    files: u64,
+    dirs: u64,
+}
+
+/// Scan `roots` (all drives when empty). Batches go out as "library-batch"
+/// events while it runs; the finished list is saved and returned.
+#[tauri::command]
+async fn library_scan(app: AppHandle, state: State<'_, AppState>, roots: Vec<String>) -> Result<Option<scan::Library>, ArcError> {
+    if state.scanning.swap(true, Ordering::SeqCst) {
+        return Err(ArcError::new("BUSY", "A scan is already running."));
+    }
+    state.scan_cancel.store(false, Ordering::SeqCst);
+    let cancel = state.scan_cancel.clone();
+    let scanning = state.scanning.clone();
+    let file = library_file(&app)?;
+    let res = blocking(move || {
+        let roots = if roots.is_empty() { scan::drives().into_iter().map(|d| d.root).collect() } else { roots };
+        let lib = scan::scan(&roots, &cancel, |items, files, dirs| {
+            let _ = app.emit("library-batch", LibraryBatch { items, files, dirs });
+        });
+        if let Some(l) = &lib {
+            scan::save(&file, l);
+        }
+        Ok(lib)
+    })
+    .await;
+    scanning.store(false, Ordering::SeqCst);
+    res
+}
+
+/// The fast scan: a copy of the app runs with admin rights (one UAC prompt),
+/// reads each NTFS drive's file table, saves the list and exits.
+#[tauri::command]
+async fn library_scan_fast(app: AppHandle, state: State<'_, AppState>) -> Result<Option<scan::Library>, ArcError> {
+    if state.scanning.load(Ordering::SeqCst) {
+        state.scan_cancel.store(true, Ordering::SeqCst);
+    }
+    let file = library_file(&app)?;
+    blocking(move || {
+        let started = std::time::SystemTime::now();
+        match platform::run_elevated("--library-scan") {
+            Ok(true) => {}
+            Ok(false) => return Err(ArcError::cancelled()),
+            Err(e) => return Err(ArcError::new("IO", e)),
+        }
+        let fresh = std::fs::metadata(&file).and_then(|m| m.modified()).map(|t| t >= started).unwrap_or(false);
+        if !fresh {
+            return Err(ArcError::new("IO", "The admin scan finished but saved no results."));
+        }
+        Ok(scan::load(&file))
+    })
+    .await
+}
+
+/// `rar-light.exe --library-scan`: headless, run elevated by library_scan_fast.
+fn headless_library_scan() -> i32 {
+    let Some(appdata) = std::env::var_os("APPDATA") else { return 2 };
+    let file = PathBuf::from(appdata).join("app.rarlight.desktop").join("library.json");
+    let roots: Vec<String> = scan::drives().into_iter().map(|d| d.root).collect();
+    let cancel = AtomicBool::new(false);
+    match scan::scan(&roots, &cancel, |_, _, _| {}) {
+        Some(lib) => {
+            scan::save(&file, &lib);
+            0
+        }
+        None => 3,
+    }
+}
+
+#[tauri::command]
+fn is_elevated() -> bool {
+    scan::elevated()
+}
+
+#[tauri::command]
+fn library_cancel(state: State<'_, AppState>) {
+    state.scan_cancel.store(true, Ordering::SeqCst);
+}
+
 fn vault_file(app: &AppHandle) -> Result<PathBuf, ArcError> {
     app.path()
         .app_data_dir()
@@ -391,6 +497,9 @@ fn cleanup_temp() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if std::env::args().any(|a| a == "--library-scan") {
+        std::process::exit(headless_library_scan());
+    }
     // Explorer launches one process per selected file: merge them into one
     // window before anything else starts. Non-leaders hand off and exit.
     let args = parse_args();
@@ -424,6 +533,12 @@ pub fn run() {
             open_entry,
             reveal,
             launch_args,
+            list_drives,
+            library_load,
+            library_scan,
+            library_cancel,
+            library_scan_fast,
+            is_elevated,
             unique_path,
             path_info,
             get_passwords,

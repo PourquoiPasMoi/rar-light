@@ -5,3 +5,5 @@ target-build/
 releases/
 *.key
 .cache/
+src-tauri/shell/
+src-tauri/shell-ext/target/

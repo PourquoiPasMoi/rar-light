@@ -390,3 +390,52 @@ pub fn batch_launch(mode: &str, paths: Vec<String>) -> Option<Vec<String>> {
     }
     Some(all)
 }
+
+// ---------- run a copy of the app with admin rights ----------
+
+/// Start this exe elevated (UAC prompt) with `args` and wait for it to end.
+/// Ok(false) when the user declined the prompt.
+#[cfg(windows)]
+pub fn run_elevated(args: &str) -> Result<bool, String> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError};
+    use windows_sys::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE};
+    use windows_sys::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let w = |s: &std::ffi::OsStr| s.encode_wide().chain(Some(0)).collect::<Vec<u16>>();
+    let file = w(exe.as_os_str());
+    let verb = w(std::ffi::OsStr::new("runas"));
+    let params = w(std::ffi::OsStr::new(args));
+    let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
+    info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+    info.fMask = SEE_MASK_NOCLOSEPROCESS;
+    info.lpVerb = verb.as_ptr();
+    info.lpFile = file.as_ptr();
+    info.lpParameters = params.as_ptr();
+    info.nShow = 0; // SW_HIDE
+    if unsafe { ShellExecuteExW(&mut info) } == 0 {
+        let err = unsafe { GetLastError() };
+        if err == 1223 {
+            return Ok(false); // ERROR_CANCELLED: the user said no
+        }
+        return Err(format!("Could not start the scan with admin rights (error {err})."));
+    }
+    if info.hProcess.is_null() {
+        return Ok(true);
+    }
+    let mut code = 0u32;
+    unsafe {
+        WaitForSingleObject(info.hProcess, INFINITE);
+        GetExitCodeProcess(info.hProcess, &mut code);
+        CloseHandle(info.hProcess);
+    }
+    if code != 0 {
+        return Err(format!("The scan ended with code {code}."));
+    }
+    Ok(true)
+}
+
+#[cfg(not(windows))]
+pub fn run_elevated(_args: &str) -> Result<bool, String> {
+    Err("Only available on Windows.".into())
+}
