@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RAR Light</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="booting">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <style>.ic{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}</style>
+    </defs>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path class="ic" fill-opacity=".18" style="fill:currentColor" d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><g class="ic"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></g></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><g class="ic"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/></g></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><g class="ic"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></g></symbol>
+    <symbol id="i-media" viewBox="0 0 24 24"><g class="ic"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m10 8 6 4-6 4Z"/></g></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><g class="ic"><path d="M10 12v-1M10 18v-2M10 7V6"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M15.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v16a2 2 0 0 0 .274 1.01"/><circle cx="10" cy="20" r="2"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g class="ic"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></g></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><g class="ic"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g class="ic"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><g class="ic"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></g></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><g class="ic"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></g></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path class="ic" d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chev-up" viewBox="0 0 24 24"><path class="ic" d="m18 15-6-6-6 6"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path class="ic" d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path class="ic" d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-pack" viewBox="0 0 24 24"><g class="ic"><path d="M16 16h6M19 13v6"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15M3.29 7 12 12l8.71-5M12 22V12"/></g></symbol>
+    <symbol id="i-unpack" viewBox="0 0 24 24"><g class="ic"><path d="M12 22v-9"/><path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"/><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"/><path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z"/></g></symbol>
+    <symbol id="i-extract-to" viewBox="0 0 24 24"><g class="ic"><path d="M2 7.5V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-1.5"/><path d="M2 13h10"/><path d="m9 10 3 3-3 3"/></g></symbol>
+    <symbol id="i-test" viewBox="0 0 24 24"><g class="ic"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path class="ic" d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><g class="ic"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></g></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><g class="ic"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></g></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><g class="ic"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></g></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><g class="ic"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></g></symbol>
+    <symbol id="i-err" viewBox="0 0 24 24"><g class="ic"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></g></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path class="ic" d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="w-min" viewBox="0 0 12 12"><path d="M1.5 6h9" stroke="currentColor" stroke-width="1"/></symbol>
+    <symbol id="w-max" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1"/></symbol>
+    <symbol id="w-restore" viewBox="0 0 12 12"><rect x="1.5" y="3.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1"/><path d="M3.5 3.5V2.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-1" fill="none" stroke="currentColor" stroke-width="1"/></symbol>
+    <symbol id="w-close" viewBox="0 0 12 12"><path d="m2 2 8 8M10 2l-8 8" stroke="currentColor" stroke-width="1"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="4" fill="currentColor"/><g fill="var(--mark-ink)"><rect x="5.5" y="3" width="2.5" height="1.6" rx=".5"/><rect x="8" y="5" width="2.5" height="1.6" rx=".5"/><rect x="5.5" y="7" width="2.5" height="1.6" rx=".5"/><rect x="6.2" y="9.6" width="3.6" height="3.6" rx="1"/></g></symbol>
+  </svg>
+
+  <div class="titlebar" data-tauri-drag-region>
+    <div class="tb-left" data-tauri-drag-region>
+      <svg class="tb-mark" aria-hidden="true"><use href="#i-mark"/></svg>
+      <span id="tb-title" class="tb-title" data-tauri-drag-region>RAR Light</span>
+    </div>
+    <div class="tb-controls">
+      <button id="tb-min" class="tb-btn" title="Minimize" aria-label="Minimize"><svg><use href="#w-min"/></svg></button>
+      <button id="tb-max" class="tb-btn" title="Maximize" aria-label="Maximize"><svg><use href="#w-max"/></svg></button>
+      <button id="tb-close" class="tb-btn close" title="Close" aria-label="Close"><svg><use href="#w-close"/></svg></button>
+    </div>
+  </div>
+
+  <header class="toolbar boot-in">
+    <div class="group">
+      <button id="btn-open" class="tool" title="Open archive (Ctrl+O)"><svg><use href="#i-open"/></svg><span>Open</span></button>
+      <button id="btn-compress" class="tool" title="Compress files into a new archive (Ctrl+N)"><svg><use href="#i-pack"/></svg><span>Compress</span></button>
+    </div>
+    <div class="group needs-archive">
+      <span class="divider"></span>
+      <button id="btn-extract-here" class="tool primary" title="Extract to a folder next to the archive"><svg><use href="#i-unpack"/></svg><span>Extract here</span></button>
+      <button id="btn-extract-to" class="tool" title="Choose where and how to extract (Ctrl+E)"><svg><use href="#i-extract-to"/></svg><span>Extract to</span></button>
+      <button id="btn-test" class="tool" title="Verify archive integrity (Ctrl+T)"><svg><use href="#i-test"/></svg><span>Test</span></button>
+    </div>
+    <div class="group needs-archive needs-editable">
+      <span class="divider"></span>
+      <button id="btn-add" class="tool has-menu" title="Add files or a folder to this archive"><svg><use href="#i-plus"/></svg><span>Add</span><svg class="chev"><use href="#i-chev"/></svg></button>
+      <button id="btn-delete" class="tool" title="Delete selected items from the archive (Del)"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
+      <button id="btn-rename" class="tool" title="Rename the selected item (F2)"><svg><use href="#i-pencil"/></svg><span>Rename</span></button>
+    </div>
+    <div class="group needs-archive">
+      <span class="divider"></span>
+      <button id="btn-more" class="tool has-menu" title="More tools"><svg><use href="#i-more"/></svg><span>Tools</span><svg class="chev"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="spacer"></div>
+    <div class="group">
+      <button id="btn-preview" class="tool icon needs-archive-inline" title="Show or hide the preview pane (Space)"><svg><use href="#i-panel"/></svg></button>
+      <button id="btn-settings" class="tool icon" title="Settings"><svg><use href="#i-gear"/></svg><span id="upd-dot" class="upd-dot" hidden></span></button>
+    </div>
+  </header>
+
+  <nav class="pathbar needs-archive">
+    <button id="btn-up" class="tool icon" title="Up one level (Backspace)"><svg><use href="#i-up"/></svg></button>
+    <ol id="crumbs" class="crumbs"></ol>
+    <label class="search" title="Find files in this archive (Ctrl+F)">
+      <svg><use href="#i-search"/></svg>
+      <input id="search" type="search" placeholder="Find in archive" spellcheck="false" autocomplete="off">
+    </label>
+  </nav>
+
+  <main id="main" class="boot-in">
+    <section id="empty" class="empty">
+      <div class="hero">
+        <div class="pouch" id="pouch" aria-hidden="true">
+          <div class="tape left"></div>
+          <div class="tape right"></div>
+          <div class="teeth" id="teeth"></div>
+          <div class="slider" id="slider"><div class="pull"></div></div>
+        </div>
+        <div class="hero-copy">
+          <h1>Open an archive or pack files</h1>
+          <p>Drop a RAR, ZIP or 7Z here to look inside it. Drop files or folders to compress them.</p>
+          <div class="actions">
+            <button id="empty-open" class="btn primary"><svg><use href="#i-open"/></svg>Open archive</button>
+            <button id="empty-compress" class="btn"><svg><use href="#i-pack"/></svg>Compress files</button>
+          </div>
+          <p class="formats">Opens RAR, ZIP, 7Z, TAR, GZ, BZ2, XZ, ZST, CAB, split .001 · Creates 7Z, ZIP, RAR, TAR</p>
+        </div>
+      </div>
+    </section>
+
+    <div id="workspace" class="workspace" hidden>
+      <section id="browser" class="browser">
+        <table id="list" tabindex="0">
+          <colgroup><col class="c-name"><col class="c-size"><col class="c-packed"><col class="c-type"><col class="c-date"></colgroup>
+          <thead>
+            <tr>
+              <th data-sort="name">Name</th>
+              <th data-sort="size" class="num">Size</th>
+              <th data-sort="packed" class="num">Packed</th>
+              <th data-sort="type">Type</th>
+              <th data-sort="modified">Modified</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="no-results" class="no-results" hidden>No matching files.</p>
+      </section>
+      <div id="splitter" class="splitter" title="Drag to resize"></div>
+      <aside id="preview" class="preview" aria-label="Preview">
+        <div id="pv-head" class="pv-head"></div>
+        <div id="pv-body" class="pv-body"></div>
+      </aside>
+    </div>
+
+    <div id="dropveil" class="dropveil" hidden><div id="dropveil-text">Drop to open or compress</div></div>
+  </main>
+
+  <footer class="status boot-in">
+    <span id="status-left">Ready</span>
+    <span id="status-right"></span>
+  </footer>
+
+  <!-- popup menus -->
+  <div id="menu" class="menu" role="menu" hidden></div>
+
+  <!-- Compress / convert dialog -->
+  <dialog id="dlg-compress" class="dialog">
+    <form method="dialog" id="form-compress">
+      <h2 id="cmp-title">Compress</h2>
+      <p class="sub ellipsis" id="cmp-sources"></p>
+      <label class="field">
+        <span>Archive</span>
+        <div class="row">
+          <input id="cmp-dest" type="text" spellcheck="false" required>
+          <button type="button" id="cmp-browse">Browse…</button>
+        </div>
+      </label>
+      <div class="cols">
+        <label class="field">
+          <span>Format</span>
+          <select id="cmp-format">
+            <option value="7z">7Z: best ratio</option>
+            <option value="zip">ZIP: opens anywhere</option>
+            <option value="rar">RAR (stored, no compression)</option>
+            <option value="tar.zst">TAR.ZST: fastest</option>
+            <option value="tar.xz">TAR.XZ</option>
+            <option value="tar.gz">TAR.GZ</option>
+            <option value="tar.bz2">TAR.BZ2</option>
+            <option value="tar">TAR (no compression)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Compression</span>
+          <select id="cmp-level">
+            <option value="0">Store</option>
+            <option value="1">Fastest</option>
+            <option value="2">Fast</option>
+            <option value="3" selected>Normal</option>
+            <option value="4">Good</option>
+            <option value="5">Best</option>
+          </select>
+        </label>
+      </div>
+      <p class="note" id="cmp-level-note" hidden>RAR's compression method is proprietary, so RAR files are written uncompressed. They still open in WinRAR and other RAR tools. Choose 7Z for the smallest file.</p>
+      <label class="field" id="cmp-pw-field">
+        <span>Password <em>(optional)</em></span>
+        <div class="row">
+          <input id="cmp-password" type="password" autocomplete="new-password" spellcheck="false">
+          <button type="button" id="cmp-pw-toggle" class="ghost">Show</button>
+        </div>
+        <small id="cmp-pw-note"></small>
+      </label>
+      <label class="check" id="cmp-encnames-field">
+        <input id="cmp-encnames" type="checkbox" checked>
+        <span>Encrypt file names <em>(nobody can list the contents without the password)</em></span>
+      </label>
+      <label class="check" id="cmp-solid-field">
+        <input id="cmp-solid" type="checkbox" checked>
+        <span>Solid archive <em>(smaller, slower to extract single files)</em></span>
+      </label>
+      <details class="more" id="cmp-more">
+        <summary>More options</summary>
+        <div class="cols">
+          <label class="field">
+            <span>Split into volumes</span>
+            <select id="cmp-split">
+              <option value="0">Don't split</option>
+              <option value="10485760">10 MB</option>
+              <option value="104857600">100 MB</option>
+              <option value="734003200">700 MB (CD)</option>
+              <option value="4290772992">4092 MB (FAT32)</option>
+              <option value="4700000000">4.7 GB (DVD)</option>
+              <option value="custom">Custom…</option>
+            </select>
+          </label>
+          <label class="field" id="cmp-split-custom-field" hidden>
+            <span>Volume size (MB)</span>
+            <input id="cmp-split-custom" type="text" inputmode="decimal" value="50">
+          </label>
+        </div>
+        <label class="field" id="cmp-comment-field">
+          <span>Archive comment</span>
+          <textarea id="cmp-comment" rows="2" spellcheck="false"></textarea>
+        </label>
+        <label class="check create-only" id="cmp-separate-field">
+          <input id="cmp-separate" type="checkbox">
+          <span>Put each item in its own archive</span>
+        </label>
+        <label class="check create-only">
+          <input id="cmp-delete" type="checkbox">
+          <span>Delete files after compressing <em>(moved to the Recycle Bin)</em></span>
+        </label>
+      </details>
+      <div class="buttons">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" class="primary" id="cmp-ok">Compress</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Extract options -->
+  <dialog id="dlg-extract" class="dialog">
+    <form method="dialog">
+      <h2>Extract</h2>
+      <p class="sub ellipsis" id="ex-what"></p>
+      <label class="field">
+        <span>Destination</span>
+        <div class="row">
+          <input id="ex-dest" type="text" spellcheck="false" required>
+          <button type="button" id="ex-browse">Browse…</button>
+        </div>
+      </label>
+      <label class="field">
+        <span>If a file already exists</span>
+        <select id="ex-overwrite">
+          <option value="replace">Replace it</option>
+          <option value="skip">Skip it</option>
+          <option value="rename">Keep both (rename the new one)</option>
+        </select>
+      </label>
+      <label class="check"><input id="ex-flatten" type="checkbox"><span>Extract without folders <em>(all files in one place)</em></span></label>
+      <label class="check"><input id="ex-open" type="checkbox" checked><span>Show the files when done</span></label>
+      <div class="buttons">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" class="primary">Extract</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Password prompt -->
+  <dialog id="dlg-password" class="dialog small">
+    <form method="dialog">
+      <h2>Password required</h2>
+      <p class="sub" id="pw-msg"></p>
+      <label class="field">
+        <span>Password</span>
+        <div class="row">
+          <input id="pw-input" type="password" autocomplete="off" spellcheck="false">
+          <button type="button" id="pw-toggle" class="ghost">Show</button>
+        </div>
+      </label>
+      <label class="check"><input id="pw-remember" type="checkbox"><span>Remember this password <em>(stored encrypted for your Windows account)</em></span></label>
+      <div class="buttons">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" class="primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Text input (rename) -->
+  <dialog id="dlg-input" class="dialog small">
+    <form method="dialog">
+      <h2 id="in-title"></h2>
+      <label class="field"><span id="in-label"></span><input id="in-value" type="text" spellcheck="false" required></label>
+      <div class="buttons">
+        <button value="cancel" formnovalidate>Cancel</button>
+        <button value="ok" class="primary" id="in-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Archive info -->
+  <dialog id="dlg-info" class="dialog">
+    <form method="dialog">
+      <h2 id="info-title">Archive info</h2>
+      <dl id="info-list" class="info"></dl>
+      <div id="info-comment-wrap" hidden>
+        <h3>Comment</h3>
+        <pre id="info-comment" class="comment"></pre>
+      </div>
+      <div class="buttons"><button value="ok" class="primary">Close</button></div>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="dlg-settings" class="dialog">
+    <form method="dialog">
+      <h2>Settings</h2>
+      <h3>Updates</h3>
+      <div class="upd">
+        <div class="upd-text">
+          <div id="upd-version">RAR Light</div>
+          <div id="upd-status" class="upd-status">Not checked yet</div>
+        </div>
+        <button type="button" id="upd-check">Check now</button>
+        <button type="button" id="upd-install" class="primary" hidden>Install and restart</button>
+      </div>
+      <h3>Extraction</h3>
+      <label class="field">
+        <span>When a file already exists</span>
+        <select id="set-overwrite">
+          <option value="replace">Replace it</option>
+          <option value="skip">Skip it</option>
+          <option value="rename">Keep both</option>
+        </select>
+      </label>
+      <h3>Windows</h3>
+      <label class="check"><input id="set-shell" type="checkbox"><span>Add RAR Light to the Explorer right-click menu</span></label>
+      <p class="sub shell-note">Adds a “RAR Light” submenu: Extract here, Extract to its own folder and Extract to… on archives; Compress…, Compress to .7z and Compress to .zip on other files and folders. Only for your Windows account, no admin rights needed. On Windows 11 it is under “Show more options” (Shift+F10).</p>
+      <h3>Saved passwords</h3>
+      <p class="sub">Tried automatically when an archive asks for a password. Encrypted with your Windows account (DPAPI).</p>
+      <ul id="pw-list" class="pw-list"></ul>
+      <div class="row add-pw">
+        <input id="pw-new-label" type="text" placeholder="Label (optional)" spellcheck="false">
+        <input id="pw-new-value" type="password" placeholder="Password" spellcheck="false" autocomplete="new-password">
+        <button type="button" id="pw-add">Add</button>
+      </div>
+      <div class="buttons"><button value="ok" class="primary">Done</button></div>
+    </form>
+  </dialog>
+
+  <!-- Progress -->
+  <dialog id="dlg-progress" class="dialog small">
+    <h2 id="prog-title">Working…</h2>
+    <p class="sub ellipsis" id="prog-file">&nbsp;</p>
+    <div class="bar"><div id="prog-bar"></div></div>
+    <div class="prog-meta"><span id="prog-pct"></span><span id="prog-bytes"></span></div>
+    <div class="buttons"><button id="prog-cancel">Cancel</button></div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

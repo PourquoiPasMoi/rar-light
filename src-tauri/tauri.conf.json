@@ -1,0 +1,105 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RAR Light",
+  "version": "1.0.0",
+  "identifier": "app.rarlight.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "RAR Light",
+        "width": 1200,
+        "height": 720,
+        "minWidth": 760,
+        "minHeight": 400,
+        "dragDropEnabled": true,
+        "decorations": false,
+        "shadow": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; frame-src blob:; object-src blob:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "rar"
+        ],
+        "name": "RAR archive",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "zip"
+        ],
+        "name": "ZIP archive",
+        "role": "Editor"
+      },
+      {
+        "ext": [
+          "7z"
+        ],
+        "name": "7-Zip archive",
+        "role": "Editor"
+      },
+      {
+        "ext": [
+          "tar",
+          "tgz",
+          "gz",
+          "bz2",
+          "xz",
+          "zst",
+          "txz",
+          "tbz2",
+          "tzst"
+        ],
+        "name": "Compressed file",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "cab"
+        ],
+        "name": "Cabinet file",
+        "role": "Viewer"
+      }
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installerHooks": "./windows/hooks.nsh"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY1OTkxNDIzRjBFMjZGODIKUldTQ2IrTHdJeFNaWlNoelFSRGRFQ1NVSGtyNm8xRldwRG5DYk5VVGRMM3c3MnRaNzI3WHRxY2sK",
+      "endpoints": [
+        "https://github.com/PourquoiPasMoi/rar-light/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}
