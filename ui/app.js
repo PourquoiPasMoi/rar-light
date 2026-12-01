@@ -1382,6 +1382,9 @@ async function openSettings() {
   checkForUpdates();
   $("set-autoscan").checked = prefs.get("autoScan", true);
   $("set-shell").checked = await invoke("shell_integration_status").catch(() => false);
+  const modern = await invoke("modern_menu_status").catch(() => ({ available: false, enabled: false }));
+  $("modern-menu").hidden = !modern.available && !modern.enabled;
+  $("set-modern").checked = modern.enabled;
   await loadSavedPasswords();
   renderPwList();
   $("dlg-settings").showModal();
@@ -1395,6 +1398,26 @@ $("set-shell").onchange = async () => {
   } catch (e) {
     $("set-shell").checked = !$("set-shell").checked;
     toast(errText(e), { error: true });
+  }
+};
+$("set-modern").onchange = async () => {
+  const box = $("set-modern");
+  const enable = box.checked;
+  box.disabled = true;
+  toast(enable ? "Adding RAR Light to the Windows 11 menu…" : "Removing RAR Light from the Windows 11 menu…");
+  try {
+    const done = await invoke("set_modern_menu", { enable });
+    if (!done) {
+      box.checked = !enable;
+      toast("Nothing changed: admin rights are needed for this.");
+    } else {
+      toast(enable ? "Added. Right-click any file to see RAR Light in the first menu." : "Removed from the Windows 11 menu.");
+    }
+  } catch (e) {
+    box.checked = !enable;
+    toast(errText(e), { error: true });
+  } finally {
+    box.disabled = false;
   }
 };
 $("pw-add").onclick = async () => {

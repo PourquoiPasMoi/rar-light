@@ -396,6 +396,10 @@
       <h3>Windows</h3>
       <label class="check"><input id="set-shell" type="checkbox"><span>Add RAR Light to the Explorer right-click menu</span></label>
       <p class="sub shell-note">Adds a “RAR Light” submenu: Extract here, Extract to its own folder and Extract to… on archives; Compress…, Compress to .7z and Compress to .zip on other files and folders. Only for your Windows account, no admin rights needed. On Windows 11 it is under “Show more options” (Shift+F10).</p>
+      <div id="modern-menu" hidden>
+        <label class="check"><input id="set-modern" type="checkbox"><span>Also show it in the Windows 11 menu <em>(asks for admin rights once)</em></span></label>
+        <p class="sub shell-note">Windows 11 only lists signed apps in its first menu. RAR Light signs its own copy on this PC with a key it deletes right after, so only this PC's certificate is added and nothing else can use it. Turning this off removes both.</p>
+      </div>
       <h3>Saved passwords</h3>
       <p class="sub">Tried automatically when an archive asks for a password. Encrypted with your Windows account (DPAPI).</p>
       <ul id="pw-list" class="pw-list"></ul>

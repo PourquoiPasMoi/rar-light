@@ -1,6 +1,6 @@
 [package]
 name = "rar-light"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 description = "Lightweight archive manager"
 license = "MIT"
@@ -47,7 +47,7 @@ panic = "abort"
 strip = true
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_Security_Cryptography", "Win32_System_Registry", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_Threading"] }
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_Security_Cryptography", "Win32_System_Registry", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_Threading", "Win32_System_SystemInformation"] }
 
 # Local fix for an out-of-bounds read in unrar 0.5.8 when switching volumes
 # (see vendor/unrar/src/open_archive.rs, "RAR Light patch").

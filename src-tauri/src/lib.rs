@@ -1,4 +1,5 @@
 mod archive;
+mod modern_menu;
 mod platform;
 mod scan;
 mod updater;
@@ -482,9 +483,34 @@ fn set_shell_integration(enable: bool) -> Result<(), ArcError> {
     platform::set_shell_integration(enable).map_err(|e| ArcError::new("IO", e))
 }
 
+#[derive(Serialize)]
+struct ModernMenu {
+    available: bool,
+    enabled: bool,
+}
+
+#[tauri::command]
+fn modern_menu_status() -> ModernMenu {
+    ModernMenu { available: modern_menu::available(), enabled: modern_menu::enabled() }
+}
+
+/// false = the admin prompt was declined. Runs off the UI thread: it waits
+/// for the prompt and for Windows to register the package.
+#[tauri::command]
+async fn set_modern_menu(enable: bool) -> Result<bool, ArcError> {
+    tauri::async_runtime::spawn_blocking(move || if enable { modern_menu::enable() } else { modern_menu::disable() })
+        .await
+        .map_err(|e| ArcError::new("IO", e.to_string()))?
+        .map_err(|e| ArcError::new("IO", e))
+}
+
 /// Remove leftovers from earlier runs (older than a day, so a second
 /// running instance's work folders are left alone).
 fn cleanup_temp() {
+    // A menu DLL that was in use during an update was renamed by the installer.
+    if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_path_buf())) {
+        let _ = std::fs::remove_file(dir.join("rar_light_shell.dll.old"));
+    }
     let Ok(entries) = std::fs::read_dir(std::env::temp_dir().join("rar-light")) else { return };
     let day = std::time::Duration::from_secs(86_400);
     for e in entries.flatten() {
@@ -497,6 +523,9 @@ fn cleanup_temp() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if let Some(code) = modern_menu::headless() {
+        std::process::exit(code);
+    }
     if std::env::args().any(|a| a == "--library-scan") {
         std::process::exit(headless_library_scan());
     }
@@ -545,6 +574,8 @@ pub fn run() {
             set_passwords,
             shell_integration_status,
             set_shell_integration,
+            modern_menu_status,
+            set_modern_menu,
             updater::app_version,
             updater::update_check,
             updater::update_install,

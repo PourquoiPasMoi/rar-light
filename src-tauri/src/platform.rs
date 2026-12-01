@@ -418,7 +418,7 @@ pub fn run_elevated(args: &str) -> Result<bool, String> {
         if err == 1223 {
             return Ok(false); // ERROR_CANCELLED: the user said no
         }
-        return Err(format!("Could not start the scan with admin rights (error {err})."));
+        return Err(format!("Could not ask for admin rights (error {err})."));
     }
     if info.hProcess.is_null() {
         return Ok(true);
@@ -430,7 +430,7 @@ pub fn run_elevated(args: &str) -> Result<bool, String> {
         CloseHandle(info.hProcess);
     }
     if code != 0 {
-        return Err(format!("The scan ended with code {code}."));
+        return Err(format!("The admin step ended with code {code}."));
     }
     Ok(true)
 }

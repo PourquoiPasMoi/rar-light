@@ -35,6 +35,7 @@ Requires Windows 10 or 11 (WebView2 is downloaded by the installer if it is miss
 - Add files or folders (button or drag-and-drop), delete, rename
 - Compress options: level, solid, split into volumes, archive comment, delete files after compressing (to the Recycle Bin), one archive per item
 - Optional Explorer right-click menu (Settings): Open, Extract here, Extract to folder, Compress…
+- On Windows 11 it can also go in the first right-click menu, not only under "Show more options". Windows only lists signed packages there, so each PC signs its own copy of the menu package with a key it makes and deletes on the spot; only that PC's public certificate is added to its Trusted People store (one admin prompt). Turning it off, or uninstalling, removes the package and the certificate.
 
 **About RAR output.** RAR writing is our own implementation of the public RAR 5.0 container format (rarlab.com/technote.htm). The RAR *compression* algorithm is proprietary, undocumented, and its license forbids recreating it, so RAR files made here use the "store" method: valid, encrypted if you like, readable by WinRAR and other RAR tools, but not smaller. Use 7Z for compression. Not available for RAR: recovery records, self-extracting .exe, repair.
 
@@ -42,7 +43,7 @@ Requires Windows 10 or 11 (WebView2 is downloaded by the installer if it is miss
 
 ## Development
 
-Requirements: Rust (MSVC toolchain), Visual Studio Build Tools (C++ is needed to compile UnRAR), Node.js.
+Requirements: Rust (MSVC toolchain), Visual Studio Build Tools (C++ is needed to compile UnRAR) with the Windows SDK (for makeappx), Node.js.
 
 ```
 npm install
@@ -58,6 +59,8 @@ cd src-tauri && cargo test --lib   # 27 tests; if WinRAR happens to be installed
 ui/                    vanilla HTML/CSS/JS frontend (no framework, no bundler)
 src-tauri/src/lib.rs   Tauri commands
 src-tauri/src/platform.rs   Recycle Bin, DPAPI password vault, Explorer menu
+src-tauri/src/modern_menu.rs   Windows 11 menu: signs and registers the menu package on this PC
+src-tauri/shell-ext/   the Windows 11 menu itself (IExplorerCommand DLL + package manifest), built by scripts/build-shell.mjs
 src-tauri/src/archive/
   mod.rs               format detection, list/extract/preview/verify dispatch
   rarf.rs zipf.rs sevenz.rs tarf.rs single.rs cabf.rs   one reader per format

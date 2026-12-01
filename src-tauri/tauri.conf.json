@@ -1,10 +1,12 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "RAR Light",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "identifier": "app.rarlight.desktop",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../ui",
+    "beforeBuildCommand": "node scripts/build-shell.mjs",
+    "beforeDevCommand": "node scripts/build-shell.mjs"
   },
   "app": {
     "withGlobalTauri": true,
@@ -89,7 +91,11 @@
         "installerHooks": "./windows/hooks.nsh"
       }
     },
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "resources": {
+      "shell/rar_light_shell.dll": "rar_light_shell.dll",
+      "shell/RarLight.msix": "RarLight.msix"
+    }
   },
   "plugins": {
     "updater": {
