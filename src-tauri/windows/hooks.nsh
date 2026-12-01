@@ -1,3 +1,8 @@
+; Installer look: the app icon sits on the right of every page header, so the
+; page title keeps its usual place on the left.
+!define MUI_HEADERIMAGE_RIGHT
+BrandingText "RAR Light"
+
 ; The Windows 11 menu DLL can be in use by Explorer's COM host during an
 ; update. A loaded DLL can still be renamed, so move it aside; RAR Light
 ; deletes the old copy on its next start.
